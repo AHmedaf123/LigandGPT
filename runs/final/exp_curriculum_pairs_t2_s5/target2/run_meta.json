@@ -1,0 +1,8 @@
+{
+ "git_commit": "ce0b61a47209940dfe22292a72de71f27669c809",
+ "seed": 5,
+ "target": 2,
+ "pocket_id": "GRK4_HUMAN_1_578_0/4yhj_A_rec_4yhj_an2_lig_tt_min_0_pocket10.pdb",
+ "torch_version": "2.11.0+cu128",
+ "numpy_version": "2.5.4"
+}

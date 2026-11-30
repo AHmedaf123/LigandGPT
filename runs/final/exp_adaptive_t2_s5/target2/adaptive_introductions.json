@@ -1,0 +1,57 @@
+[
+ {
+  "step": 100,
+  "objective": "bioactivity",
+  "trigger_obj": "docking",
+  "metric_value": 0.5400073595194139,
+  "L_j": 0.7559656570722071,
+  "improvement": 0.21595829755279317,
+  "threshold": 0.3890577507598788,
+  "forced": true,
+  "milestone": false
+ },
+ {
+  "step": 140,
+  "objective": "qed",
+  "trigger_obj": "bioactivity",
+  "metric_value": -8.708246464041483,
+  "L_j": -8.451223550618232,
+  "improvement": 0.2570229134232509,
+  "threshold": 0.16466268290139985,
+  "forced": false,
+  "milestone": true
+ },
+ {
+  "step": 180,
+  "objective": "sa",
+  "trigger_obj": "qed",
+  "metric_value": 0.4396486754160585,
+  "L_j": 0.29483435404550173,
+  "improvement": 0.14481432137055678,
+  "threshold": 0.04882825919231458,
+  "forced": false,
+  "milestone": true
+ },
+ {
+  "step": 220,
+  "objective": "torsion",
+  "trigger_obj": "sa",
+  "metric_value": 5.664834876123407,
+  "L_j": 6.231523885066542,
+  "improvement": 0.5666890089431353,
+  "threshold": 0.3069583668694585,
+  "forced": false,
+  "milestone": true
+ },
+ {
+  "step": 307,
+  "objective": "energy",
+  "trigger_obj": "torsion",
+  "metric_value": 1.2270281196130353,
+  "L_j": 1.6422197531735547,
+  "improvement": 0.41519163356051947,
+  "threshold": 0.4000061256621519,
+  "forced": false,
+  "milestone": true
+ }
+]

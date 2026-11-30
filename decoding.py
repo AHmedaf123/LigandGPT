@@ -15,9 +15,19 @@ Nothing here is imported by the RL loop. predict_smiles in training_utils.py is 
 """
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Set
+import signal
+import time
 
 import torch
 import torch.nn.functional as F
+
+
+class SamplingTimeout(Exception):
+    pass
+
+
+def _alarm_handler(signum, frame):
+    raise SamplingTimeout("sample_smiles timed out (SIGALRM)")
 
 # tokens that never belong inside the SMILES block
 NON_SMILES = ("<PAD>", "<PROT_START>", "<PROT_END>", "<PROT_COORDS_START>", "<PROT_COORDS_END>", "<LIG_START>",
@@ -275,7 +285,8 @@ def decode_step(model, tok, num, pos, kv_prompt, kv_new):
 @torch.no_grad()
 def sample_smiles(model, vocab, prompt_ids: torch.Tensor, prompt_nums: torch.Tensor, n: int, *, structured: bool,
                   temperature: float = 1.0, top_k: int = 10, max_new_tokens: int = 200, valence: bool = False,
-                  min_atoms: int = 4, generator: Optional[torch.Generator] = None, use_cache: bool = True, return_masks: bool = False):
+                  min_atoms: int = 4, generator: Optional[torch.Generator] = None, use_cache: bool = True, return_masks: bool = False,
+                  timeout: float = 120.0):
     """Sample n ligands for one pocket prompt.
 
     prompt_ids / prompt_nums: [1, L] pocket tokens (with coordinates) ending in <LIG_START>.
@@ -284,6 +295,21 @@ def sample_smiles(model, vocab, prompt_ids: torch.Tensor, prompt_nums: torch.Ten
     With return_masks a third value is returned: the support the sampler drew from at every step (grammar mask AND top-k), bool [n, steps, V]
     on the CPU, so the RL loss can use exactly the distribution that was sampled from.
     """
+    old_handler = signal.signal(signal.SIGALRM, _alarm_handler)
+    signal.alarm(int(timeout))
+    try:
+        return _sample_smiles_inner(model, vocab, prompt_ids, prompt_nums, n,
+                                    structured=structured, temperature=temperature, top_k=top_k,
+                                    max_new_tokens=max_new_tokens, valence=valence, min_atoms=min_atoms,
+                                    generator=generator, use_cache=use_cache, return_masks=return_masks)
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, old_handler)
+
+
+@torch.no_grad()
+def _sample_smiles_inner(model, vocab, prompt_ids, prompt_nums, n, *, structured, temperature, top_k,
+                         max_new_tokens, valence, min_atoms, generator, use_cache, return_masks):
     device = prompt_ids.device
     ids = prompt_ids.expand(n, -1).clone()
     nums = prompt_nums.expand(n, -1).clone()

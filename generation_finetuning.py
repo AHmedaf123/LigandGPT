@@ -562,10 +562,22 @@ def run_target(target, args, prior, voc, tk, txn, keys, split, oracles, gnn, tmp
 
         # ---- Sample ----
         t_sample_start = time.time()
-        rows_ids, _, step_masks = dec.sample_smiles(
-            agent, voc, prompt_ids, prompt_nums, args.batch_size,
-            structured=True, valence=True, top_k=10, temperature=1.0,
-            max_new_tokens=budget, return_masks=True)
+        for _attempt in range(3):
+            try:
+                rows_ids, _, step_masks = dec.sample_smiles(
+                    agent, voc, prompt_ids, prompt_nums, args.batch_size,
+                    structured=True, valence=True, top_k=10, temperature=1.0,
+                    max_new_tokens=budget, return_masks=True, timeout=120.0)
+                break
+            except dec.SamplingTimeout as e:
+                torch.cuda.synchronize()
+                torch.cuda.empty_cache()
+                random.seed(random.randint(0, 2**32 - 1))
+                torch.manual_seed(random.randint(0, 2**32 - 1))
+                print(f"  step {step}: {e}, retrying (attempt {_attempt + 2}/3)", flush=True)
+        else:
+            print(f"  step {step}: sampling failed 3 times, skipping", flush=True)
+            continue
         gens, gen_masks, valid, smiles_list = [], [], [], []
         for i, r in enumerate(rows_ids):
             term = end_id in r
