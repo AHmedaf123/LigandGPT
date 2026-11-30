@@ -79,6 +79,7 @@ Thumbs.db
 # Project specific
 checkpoints/
 *.pth
+*.pt
 !docking/qvina02
 
 # Caches
